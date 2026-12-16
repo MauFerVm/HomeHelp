@@ -3,6 +3,7 @@ const express = require('express');
 const path = require('path');
 const multer = require('multer');
 const authController = require('../controllers/authController');
+const { verifyToken, requireRole } = require('../middlewares/authMiddleware');
 
 const router = express.Router();
 
@@ -38,17 +39,18 @@ router.post(
 router.post('/login', authController.login);
 
 // Obtener datos completos del cliente
-router.get('/cliente/:usuario_id', authController.getClienteData);
+router.get('/cliente/:usuario_id', verifyToken, requireRole('cliente', 'admin'), authController.getClienteData);
 
 // Obtener datos de la persona por usuario_id
-router.get('/persona/:usuario_id', authController.getPersonaByUsuarioId);
+router.get('/persona/:usuario_id', verifyToken, authController.getPersonaByUsuarioId);
 
 // Obtener datos completos del profesional
-router.get('/profesional/:usuario_id', authController.getProfesionalData);
+router.get('/profesional/:usuario_id', verifyToken, requireRole('profesional', 'admin'), authController.getProfesionalData);
 
-// Actualizar perfil del usuario (cliente o profesional)
+// Actualizar perfil del usuario (cliente o profesional) — verifyToken antes de Multer
 router.put(
   '/perfil/:usuario_id',
+  verifyToken,
   upload.fields([
     { name: 'foto_perfil', maxCount: 1 },
     { name: 'foto_titulo', maxCount: 1 }

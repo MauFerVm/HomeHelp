@@ -1,7 +1,8 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FaStar, FaTimes } from 'react-icons/fa';
 import './CalificacionModal.css';
 import { STATIC_URL, API_URL } from '../services/apiConfig';
+import { authFetch } from '../services/api';
 
 const CalificacionModal = ({
     isOpen,
@@ -30,7 +31,7 @@ const CalificacionModal = ({
 
     const verificarCalificacion = async () => {
         try {
-            const response = await fetch(
+            const response = await authFetch(
                 `${API_URL}/calificaciones/verificar?solicitud_id=${solicitudId}&calificador_persona_id=${calificadorPersonaId}&calificado_persona_id=${calificadoPersonaId}`
             );
             const data = await response.json();
@@ -60,7 +61,7 @@ const CalificacionModal = ({
             setEnviando(true);
             setError(null);
 
-            const response = await fetch(`${API_URL}/calificaciones`, {
+            const response = await authFetch(`${API_URL}/calificaciones`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { STATIC_URL, API_URL } from '../../services/apiConfig';
+import { authFetch } from '../../services/api';
 import {
     FaChevronLeft,
     FaChevronRight,
@@ -227,7 +228,7 @@ const MiCalendario = () => {
 
         const fetchPersonaId = async () => {
             try {
-                const response = await fetch(`${API_URL}/auth/persona/${user.id}`);
+                const response = await authFetch(`${API_URL}/auth/persona/${user.id}`);
                 const data = await response.json();
                 if (data.success && data.data) {
                     setPersonaId(data.data.id);
@@ -251,7 +252,7 @@ const MiCalendario = () => {
                     setError('');
                 }
 
-                const response = await fetch(
+                const response = await authFetch(
                     `${API_URL}/ordenes/profesional/${personaId}?fechaInicio=${rangoInicio}&fechaFin=${rangoFin}`
                 );
                 const data = await response.json();
@@ -271,7 +272,7 @@ const MiCalendario = () => {
 
         const fetchConfiguracionHorarios = async () => {
             try {
-                const response = await fetch(
+                const response = await authFetch(
                     `${API_URL}/horarios/profesional/${personaId}/configuracion`
                 );
                 const data = await response.json();

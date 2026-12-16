@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import DatePicker from 'react-datepicker';
 import { registerLocale, setDefaultLocale } from 'react-datepicker';
@@ -10,6 +10,7 @@ import { minutosToHHMM } from '../../utils/timeUtils';
 import CalendarioHorarios from '../../components/CalendarioHorarios';
 import '../../components/HorarioConfirmadoModal.css';
 import { STATIC_URL, API_URL } from '../../services/apiConfig';
+import { authFetch } from '../../services/api';
 
 // Registrar el locale en español
 registerLocale('es', es);
@@ -65,7 +66,7 @@ const MisPresupuestos = () => {
     useEffect(() => {
         const fetchPrioridadesDisponibles = async () => {
             try {
-                const response = await fetch(`${API_URL}/solicitudes/prioridades`);
+                const response = await authFetch(`${API_URL}/solicitudes/prioridades`);
                 const data = await response.json();
                 
                 if (data.success) {
@@ -94,7 +95,7 @@ const MisPresupuestos = () => {
                 }
 
                 // Obtener persona_id del cliente a partir de usuario.id
-                const personaRes = await fetch(`${API_URL}/auth/persona/${user.id}`);
+                const personaRes = await authFetch(`${API_URL}/auth/persona/${user.id}`);
                 const personaJson = await personaRes.json();
                 if (!personaJson || personaJson.success === false || !personaJson.data?.id) {
                     setError('No se pudo obtener la persona asociada al usuario.');
@@ -104,14 +105,14 @@ const MisPresupuestos = () => {
                 const clientePersonaId = personaJson.data.id;
 
                 // Traer solicitudes del cliente
-                const solRes = await fetch(`${API_URL}/solicitudes/cliente/${clientePersonaId}`);
+                const solRes = await authFetch(`${API_URL}/solicitudes/cliente/${clientePersonaId}`);
                 const solJson = await solRes.json();
                 const solicitudes = Array.isArray(solJson?.data) ? solJson.data : [];
 
                 // Para cada solicitud, traer sus presupuestos
                 const solicitudesAgrupadas = await Promise.all(
                     solicitudes.map(async (sol) => {
-                        const presuRes = await fetch(`${API_URL}/presupuestos/solicitud/${sol.id}`);
+                        const presuRes = await authFetch(`${API_URL}/presupuestos/solicitud/${sol.id}`);
                         const presuJson = await presuRes.json();
                         const presupuestos = Array.isArray(presuJson?.data) ? presuJson.data : [];
                         return { solicitud: sol, presupuestos };
@@ -311,7 +312,7 @@ const MisPresupuestos = () => {
         try {
             setConfirmandoHorario(true);
             
-            const response = await fetch(
+            const response = await authFetch(
                 `${API_URL}/horarios/presupuesto/${presupuestoSeleccionado.id}/confirmar`,
                 {
                     method: 'POST',

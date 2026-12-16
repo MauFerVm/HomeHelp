@@ -2,41 +2,17 @@
 const express = require('express');
 const router = express.Router();
 const calificacionesController = require('../controllers/calificacionesController');
+const { verifyToken, requireRole } = require('../middlewares/authMiddleware');
 
-/**
- * @route POST /api/calificaciones
- * @desc Crear una nueva calificación
- * @access Private
- */
-router.post('/', calificacionesController.crearCalificacion);
-
-/**
- * @route GET /api/calificaciones/verificar
- * @desc Verificar si existe una calificación
- * @access Private
- */
-router.get('/verificar', calificacionesController.verificarCalificacion);
-
-/**
- * @route GET /api/calificaciones/destacados
- * @desc Obtener los 5 profesionales destacados por calificación. Query opcional: tipo_profesional_id
- * @access Public
- */
+// Público: profesionales destacados para el Inicio
 router.get('/destacados', calificacionesController.getProfesionalesDestacados);
 
-/**
- * @route GET /api/calificaciones/solicitud/:solicitud_id
- * @desc Obtener calificaciones por solicitud
- * @access Private
- */
-router.get('/solicitud/:solicitud_id', calificacionesController.getCalificacionesBySolicitud);
-
-/**
- * @route GET /api/calificaciones/persona/:persona_id
- * @desc Obtener calificaciones por persona
- * @access Private
- */
-router.get('/persona/:persona_id', calificacionesController.getCalificacionesByPersona);
+// Privado: requiere usuario autenticado
+router.post('/', verifyToken, requireRole('cliente', 'profesional'), calificacionesController.crearCalificacion);
+router.get('/verificar', verifyToken, calificacionesController.verificarCalificacion);
+router.get('/solicitud/:solicitud_id', verifyToken, calificacionesController.getCalificacionesBySolicitud);
+// Accesible por cualquier usuario autenticado (ej. cliente consultando calificaciones de profesionales)
+router.get('/persona/:persona_id', verifyToken, calificacionesController.getCalificacionesByPersona);
 
 module.exports = router;
 

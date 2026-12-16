@@ -1,7 +1,8 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FaSearch } from 'react-icons/fa';
 import './adminGestion.css';
 import { STATIC_URL, API_URL } from '../../../services/apiConfig';
+import { authFetch } from '../../../services/api';
 
 const API = `${API_URL}/categories`;
 
@@ -43,7 +44,7 @@ const AdminCategorias = () => {
     const [aviso, setAviso] = useState('');
 
     const cargar = async () => {
-        const response = await fetch(`${API}/gestion`);
+        const response = await authFetch(`${API}/gestion`);
         const data = await response.json();
         if (!response.ok || !data.success) {
             throw new Error(data.message || 'No se pudieron obtener las categorías');
@@ -58,7 +59,7 @@ const AdminCategorias = () => {
             try {
                 setLoading(true);
                 setError(null);
-                const response = await fetch(`${API}/gestion`);
+                const response = await authFetch(`${API}/gestion`);
                 const data = await response.json();
                 if (!response.ok || !data.success) {
                     throw new Error(data.message || 'No se pudieron obtener las categorías');
@@ -101,7 +102,7 @@ const AdminCategorias = () => {
         try {
             setAccionId(item.id);
             setAviso('');
-            const response = await fetch(`${API}/${item.id}/estado`, {
+            const response = await authFetch(`${API}/${item.id}/estado`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ estado: activo })
@@ -168,7 +169,7 @@ const AdminCategorias = () => {
             const cuerpo = new FormData();
             cuerpo.append('nombre', nombre.trim());
             if (archivo) cuerpo.append('imagen', archivo);
-            const response = await fetch(esAlta ? API : `${API}/${edicion.id}`, {
+            const response = await authFetch(esAlta ? API : `${API}/${edicion.id}`, {
                 method: esAlta ? 'POST' : 'PUT',
                 body: cuerpo
             });

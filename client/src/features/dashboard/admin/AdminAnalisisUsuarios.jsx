@@ -1,6 +1,7 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import './adminGestion.css';
 import { STATIC_URL, API_URL } from '../../../services/apiConfig';
+import { authFetch } from '../../../services/api';
 
 const API = `${API_URL}/admin/analisis-usuarios`;
 
@@ -62,7 +63,7 @@ const AdminAnalisisUsuarios = () => {
             try {
                 setLoading(true);
                 setError('');
-                const response = await fetch(API);
+                const response = await authFetch(API);
                 const json = await response.json();
                 if (!response.ok || !json.success) {
                     throw new Error(json.message || 'No se pudo obtener el análisis');

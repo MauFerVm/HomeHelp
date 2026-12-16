@@ -196,6 +196,13 @@ const getComparacionPresupuestos = async (req, res) => {
             });
         }
 
+        if (req.user.rol !== 'admin' && profesionalPersonaId !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para consultar estadísticas de otro profesional'
+            });
+        }
+
         const rango = resolverRangoFechas(periodo, desde, hasta);
         const rows = await estadisticasModel.getComparacionPresupuestos(
             profesionalPersonaId,
@@ -269,6 +276,13 @@ const getCalificacionesReputacion = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: 'El identificador del profesional es inválido'
+            });
+        }
+
+        if (req.user.rol !== 'admin' && profesionalPersonaId !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para consultar estadísticas de otro profesional'
             });
         }
 
@@ -426,6 +440,13 @@ const getIngresosAcumulados = async (req, res) => {
             });
         }
 
+        if (req.user.rol !== 'admin' && profesionalPersonaId !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para consultar estadísticas de otro profesional'
+            });
+        }
+
         const rango = resolverRangoCalendario(periodo, desde, hasta);
         const fechaDesde = toLocalDate(rango.desde);
         const fechaHasta = toLocalDate(rango.hasta);
@@ -501,6 +522,13 @@ const getGastosCliente = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: 'El identificador del cliente es inválido'
+            });
+        }
+
+        if (req.user.rol !== 'admin' && clientePersonaId !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para consultar estadísticas de otro cliente'
             });
         }
 
@@ -610,6 +638,13 @@ const getSolicitudesCliente = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: 'El identificador del cliente es inválido'
+            });
+        }
+
+        if (req.user.rol !== 'admin' && clientePersonaId !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para consultar estadísticas de otro cliente'
             });
         }
 

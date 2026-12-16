@@ -12,6 +12,7 @@ const {
   modificarCategoria,
   cambiarEstadoCategoria
 } = require('../controllers/categoryController');
+const { verifyToken, requireRole } = require('../middlewares/authMiddleware');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -49,11 +50,14 @@ const subirImagen = (req, res, next) => {
   });
 };
 
+// Público: catálogo de categorías activas para Inicio
 router.get('/active', getActiveCategories);
-router.get('/gestion', getGestion);
-router.get('/', getAllCategories);
-router.post('/', subirImagen, crearCategoria);
-router.put('/:id', subirImagen, modificarCategoria);
-router.patch('/:id/estado', cambiarEstadoCategoria);
+
+// Privado (solo Administrador): verifyToken y requireRole antes de Multer
+router.get('/gestion', verifyToken, requireRole('admin'), getGestion);
+router.get('/', verifyToken, requireRole('admin'), getAllCategories);
+router.post('/', verifyToken, requireRole('admin'), subirImagen, crearCategoria);
+router.put('/:id', verifyToken, requireRole('admin'), subirImagen, modificarCategoria);
+router.patch('/:id/estado', verifyToken, requireRole('admin'), cambiarEstadoCategoria);
 
 module.exports = router;

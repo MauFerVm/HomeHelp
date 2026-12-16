@@ -8,7 +8,20 @@ const parseId = (value) => {
 
 const crearFavorito = async (req, res) => {
     try {
-        const clientePersonaId = parseId(req.body.cliente_persona_id);
+        const bodyClienteId = req.body.cliente_persona_id !== undefined
+            ? parseId(req.body.cliente_persona_id)
+            : null;
+
+        if (req.user.rol !== 'admin' && bodyClienteId !== null && bodyClienteId !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para agregar favoritos en nombre de otro cliente'
+            });
+        }
+
+        const clientePersonaId = req.user.rol === 'admin' && bodyClienteId
+            ? bodyClienteId
+            : parseId(req.user.personaId);
         const profesionalId = parseId(req.body.profesional_id);
 
         if (!clientePersonaId || !profesionalId) {
@@ -80,6 +93,13 @@ const getFavoritosByCliente = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: 'cliente_persona_id inválido'
+            });
+        }
+
+        if (req.user.rol !== 'admin' && clientePersonaId !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para consultar los favoritos de otro cliente'
             });
         }
 

@@ -1,9 +1,10 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { FaSearch, FaStar } from 'react-icons/fa';
 import perfil from '../../../assets/user.png';
 import './adminGestion.css';
 import { STATIC_URL, API_URL } from '../../../services/apiConfig';
+import { authFetch } from '../../../services/api';
 
 const API = `${API_URL}/admin`;
 
@@ -181,7 +182,7 @@ const AdminGestion = ({ vista }) => {
             try {
                 setLoading(true);
                 setError(null);
-                const response = await fetch(`${API}/${vista}`);
+                const response = await authFetch(`${API}/${vista}`);
                 const data = await response.json();
 
                 if (!response.ok || !data.success) {
@@ -223,7 +224,7 @@ const AdminGestion = ({ vista }) => {
         try {
             setAccionId(item.id);
             setAviso('');
-            const response = await fetch(`${API}/usuarios/${item.id}/estado`, {
+            const response = await authFetch(`${API}/usuarios/${item.id}/estado`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ activo })
@@ -258,7 +259,7 @@ const AdminGestion = ({ vista }) => {
         try {
             setAccionId(edicion.id);
             setFormError('');
-            const response = await fetch(`${API}/usuarios/${edicion.id}`, {
+            const response = await authFetch(`${API}/usuarios/${edicion.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

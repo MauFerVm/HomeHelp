@@ -27,13 +27,12 @@ const Login = () => {
         LoginPassword: loginPassword,
       });
 
-      if (res.data) {
-        // Delegar la persistencia al AuthContext
-        login(res.data);
-        console.log('Usuario autenticado:', res.data);
+      if (res.data && res.data.token) {
+        // Delegar la persistencia de usuario + token JWT al AuthContext
+        login(res.data, res.data.token);
       } else {
-        console.warn('No se recibió información del usuario del servidor');
-        login({ rol: 'cliente' });
+        setErrorMsg('No se recibió un token de sesión válido del servidor');
+        return;
       }
 
       const seccion = searchParams.get('seccion');

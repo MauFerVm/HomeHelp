@@ -22,6 +22,17 @@ const getOrdenTrabajoById = async (req, res) => {
             });
         }
 
+        if (
+            req.user.rol !== 'admin' &&
+            Number(orden.cliente_persona_id) !== Number(req.user.personaId) &&
+            Number(orden.profesional_id) !== Number(req.user.personaId)
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para acceder a esta orden de trabajo'
+            });
+        }
+
         res.json({
             success: true,
             data: orden
@@ -44,6 +55,13 @@ const getOrdenesByProfesional = async (req, res) => {
     try {
         const { profesionalId } = req.params;
         const { fechaInicio, fechaFin } = req.query;
+
+        if (req.user.rol !== 'admin' && Number(profesionalId) !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para consultar las órdenes de otro profesional'
+            });
+        }
 
         const ordenes = await ordenTrabajoModel.getOrdenesByProfesional(
             profesionalId,
@@ -72,6 +90,13 @@ const getOrdenesByProfesional = async (req, res) => {
 const getOrdenesByCliente = async (req, res) => {
     try {
         const { clienteId } = req.params;
+
+        if (req.user.rol !== 'admin' && Number(clienteId) !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para consultar las órdenes de otro cliente'
+            });
+        }
 
         const ordenes = await ordenTrabajoModel.getOrdenesByCliente(clienteId);
 
@@ -164,6 +189,45 @@ const actualizarEstadoOrden = async (req, res) => {
                 success: false,
                 message: 'Orden de trabajo no encontrada'
             });
+        }
+
+        // Anti-IDOR y validación de rol según transición de estado
+        if (req.user.rol !== 'admin') {
+            const esCliente = req.user.rol === 'cliente' && Number(orden.cliente_persona_id) === Number(req.user.personaId);
+            const esProfesional = req.user.rol === 'profesional' && Number(orden.profesional_id) === Number(req.user.personaId);
+
+            if (!esCliente && !esProfesional) {
+                return res.status(403).json({
+                    success: false,
+                    message: 'No tienes permiso para modificar esta orden de trabajo'
+                });
+            }
+
+            if (estado === 'cerradocliente' && !esCliente) {
+                return res.status(403).json({
+                    success: false,
+                    message: 'Solo el cliente titular puede marcar cerradocliente'
+                });
+            }
+
+            if (estado === 'cerradoprofesional' && !esProfesional) {
+                return res.status(403).json({
+                    success: false,
+                    message: 'Solo el profesional asignado puede marcar cerradoprofesional'
+                });
+            }
+
+            if (estado === 'completado') {
+                const puedeCompletar =
+                    (orden.estado === 'cerradoprofesional' && esCliente) ||
+                    (orden.estado === 'cerradocliente' && esProfesional);
+                if (!puedeCompletar) {
+                    return res.status(403).json({
+                        success: false,
+                        message: 'Solo la contraparte puede confirmar el cierre definitivo de la orden'
+                    });
+                }
+            }
         }
 
         if (['cerradocliente', 'cerradoprofesional'].includes(estado)) {
@@ -318,12 +382,26 @@ const obtenerInicioOrden = (fechaProgramada, horarioInicio) => {
 const reprogramarHorarioOrden = async (req, res) => {
     try {
         const { ordenId } = req.params;
-        const { fecha, horaInicio, horaFin, clientePersonaId } = req.body;
+        const { fecha, horaInicio, horaFin, clientePersonaId: bodyClientePersonaId } = req.body;
+
+        if (
+            req.user.rol !== 'admin' &&
+            bodyClientePersonaId !== undefined &&
+            bodyClientePersonaId !== '' &&
+            Number(bodyClientePersonaId) !== Number(req.user.personaId)
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para reprogramar en nombre de otro cliente'
+            });
+        }
+
+        const clientePersonaId = Number(req.user.personaId);
 
         if (!fecha || !horaInicio || !horaFin || !clientePersonaId) {
             return res.status(400).json({
                 success: false,
-                message: 'fecha, horaInicio, horaFin y clientePersonaId son requeridos'
+                message: 'fecha, horaInicio y horaFin son requeridos'
             });
         }
 
@@ -509,12 +587,26 @@ const reprogramarHorarioOrden = async (req, res) => {
 const cancelarOrdenProfesional = async (req, res) => {
     try {
         const { ordenId } = req.params;
-        const { profesionalPersonaId } = req.body;
+        const { profesionalPersonaId: bodyProfesionalPersonaId } = req.body;
+
+        if (
+            req.user.rol !== 'admin' &&
+            bodyProfesionalPersonaId !== undefined &&
+            bodyProfesionalPersonaId !== '' &&
+            Number(bodyProfesionalPersonaId) !== Number(req.user.personaId)
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para cancelar en nombre de otro profesional'
+            });
+        }
+
+        const profesionalPersonaId = Number(req.user.personaId);
 
         if (!profesionalPersonaId) {
             return res.status(400).json({
                 success: false,
-                message: 'profesionalPersonaId es requerido'
+                message: 'No se pudo identificar al profesional autenticado'
             });
         }
 
@@ -672,12 +764,26 @@ const cancelarOrdenProfesional = async (req, res) => {
 const cancelarOrdenCliente = async (req, res) => {
     try {
         const { ordenId } = req.params;
-        const { clientePersonaId } = req.body;
+        const { clientePersonaId: bodyClientePersonaId } = req.body;
+
+        if (
+            req.user.rol !== 'admin' &&
+            bodyClientePersonaId !== undefined &&
+            bodyClientePersonaId !== '' &&
+            Number(bodyClientePersonaId) !== Number(req.user.personaId)
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para cancelar en nombre de otro cliente'
+            });
+        }
+
+        const clientePersonaId = Number(req.user.personaId);
 
         if (!clientePersonaId) {
             return res.status(400).json({
                 success: false,
-                message: 'clientePersonaId es requerido'
+                message: 'No se pudo identificar al cliente autenticado'
             });
         }
 
@@ -842,6 +948,17 @@ const getHistorialOrden = async (req, res) => {
             return res.status(404).json({
                 success: false,
                 message: 'Orden de trabajo no encontrada'
+            });
+        }
+
+        if (
+            req.user.rol !== 'admin' &&
+            Number(orden.cliente_persona_id) !== Number(req.user.personaId) &&
+            Number(orden.profesional_id) !== Number(req.user.personaId)
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para consultar el historial de esta orden'
             });
         }
 

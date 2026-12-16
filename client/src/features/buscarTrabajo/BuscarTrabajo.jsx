@@ -6,6 +6,7 @@ import 'react-datepicker/dist/react-datepicker.css';
 import './BuscarTrabajo.css';
 import PresupuestoForm from '../../components/PresupuestoForm';
 import { STATIC_URL, API_URL } from '../../services/apiConfig';
+import { authFetch } from '../../services/api';
 import {
     FaArrowLeft,
     FaMapMarkerAlt,
@@ -68,7 +69,7 @@ const BuscarTrabajo = ({
 
     const fetchPrioridadesDisponibles = async () => {
         try {
-            const response = await fetch(`${API_URL}/solicitudes/prioridades`);
+            const response = await authFetch(`${API_URL}/solicitudes/prioridades`);
             const data = await response.json();
             
             if (data.success) {
@@ -85,7 +86,7 @@ const BuscarTrabajo = ({
         try {
             const verificaciones = solicitudes.map(async (solicitud) => {
                 try {
-                    const response = await fetch(`${API_URL}/presupuestos/verificar/${solicitud.id}/${user.id}`);
+                    const response = await authFetch(`${API_URL}/presupuestos/verificar/${solicitud.id}/${user.id}`);
                     const data = await response.json();
                     
                     if (data.success) {
@@ -146,7 +147,7 @@ const BuscarTrabajo = ({
             const url = `${API_URL}/solicitudes/disponibles/${user.id}${queryParams.toString() ? '?' + queryParams.toString() : ''}`;
 
             // Usar el nuevo endpoint específico para profesionales
-            const response = await fetch(url);
+            const response = await authFetch(url);
             const data = await response.json();
 
             if (data.success) {
@@ -184,7 +185,7 @@ const BuscarTrabajo = ({
 
     const handleEnviarPresupuesto = async (presupuestoData) => {
         try {
-            const response = await fetch(`${API_URL}/presupuestos`, {
+            const response = await authFetch(`${API_URL}/presupuestos`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

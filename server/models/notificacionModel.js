@@ -89,7 +89,22 @@ class Notificacion {
     return rows;
   }
 
-  static async marcarLeida(id) {
+  static async getByid(id) {
+    const [rows] = await db.query(
+      'SELECT id, usuario_id, leido FROM notificacion WHERE id = ? LIMIT 1',
+      [id]
+    );
+    return rows[0] || null;
+  }
+
+  static async marcarLeida(id, usuarioId = null) {
+    if (usuarioId != null) {
+      const [result] = await db.query(
+        'UPDATE notificacion SET leido = 1 WHERE id = ? AND usuario_id = ?',
+        [id, usuarioId]
+      );
+      return result.affectedRows > 0;
+    }
     const [result] = await db.query(
       'UPDATE notificacion SET leido = 1 WHERE id = ?',
       [id]

@@ -17,9 +17,9 @@ import { useAuth } from '../context/AuthContext';
  *  3. OK               → renderiza <Outlet /> o children
  */
 const ProtectedRoute = ({ allowedRoles, children }) => {
-    const { isAuthenticated, userType } = useAuth();
+    const { isAuthenticated, token, userType } = useAuth();
 
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !token) {
         return <Navigate to="/" replace />;
     }
 

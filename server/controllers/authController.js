@@ -6,6 +6,7 @@ const ClienteHogar = require('../models/clienteHogarModel');
 const Profesional  = require('../models/profesionalModel');
 const TipoProfesional = require('../models/tipoProfesionalModel');
 const { hashPassword } = require('../utils/password');
+const { signUserToken } = require('../middlewares/authMiddleware');
 
 exports.registerCompleto = async (req, res) => {
   const conn = await pool.getConnection();
@@ -40,8 +41,16 @@ exports.registerCompleto = async (req, res) => {
       return res.status(409).json({ error: 'username_taken', message: 'Nombre de usuario no disponible. Elegí otro.' });
     }
 
-    // Determinar rol a guardar (por defecto 'cliente' si no se envía)
+    // Determinar rol a guardar (solo se permite auto-registro como 'cliente' o 'profesional')
     const roleToSave = rol || 'cliente';
+    if (!['cliente', 'profesional'].includes(roleToSave)) {
+      await conn.rollback();
+      conn.release();
+      return res.status(400).json({
+        error: 'validation',
+        message: 'Rol inválido para el registro público.'
+      });
+    }
 
     // 1) Insert usuario (AHORA guarda rol)
     const hash = await hashPassword(contrasena);
@@ -144,7 +153,17 @@ exports.login = async (req, res) => {
     if (Number(user.activo) !== 1) {
       return res.status(403).json({ message: 'La cuenta está inactiva' });
     }
-    res.json(user.toJSON());
+
+    const token = signUserToken({
+      id: user.id,
+      rol: user.rol,
+      personaId: user.persona_id ?? null
+    });
+
+    res.json({
+      ...user.toJSON(),
+      token
+    });
   } catch (err) {
     console.error('Error en login:', err);
     res.status(500).json({ error: 'Error al autenticar usuario' });
@@ -154,6 +173,12 @@ exports.login = async (req, res) => {
 exports.getClienteData = async (req, res) => {
   try {
     const { usuario_id } = req.params;
+    if (req.user.rol !== 'admin' && Number(usuario_id) !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'No tienes permiso para consultar los datos de otro cliente'
+      });
+    }
     
     // Obtener datos del cliente incluyendo dirección y localidad
     const [rows] = await pool.query(`
@@ -216,6 +241,12 @@ exports.getClienteData = async (req, res) => {
 exports.getPersonaByUsuarioId = async (req, res) => {
   try {
     const { usuario_id } = req.params;
+    if (req.user.rol !== 'admin' && Number(usuario_id) !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'No tienes permiso para consultar los datos de otro usuario'
+      });
+    }
     
     // Obtener datos de la persona por usuario_id
     const [rows] = await pool.query(`
@@ -260,6 +291,12 @@ exports.getPersonaByUsuarioId = async (req, res) => {
 exports.getProfesionalData = async (req, res) => {
   try {
     const { usuario_id } = req.params;
+    if (req.user.rol !== 'admin' && Number(usuario_id) !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'No tienes permiso para consultar los datos de otro profesional'
+      });
+    }
     
     // Obtener datos del profesional incluyendo tipo de profesional y localidad
     const [rows] = await pool.query(`
@@ -337,11 +374,28 @@ exports.getProfesionalData = async (req, res) => {
 };
 
 exports.updatePerfil = async (req, res) => {
+  const { usuario_id } = req.params;
+
+  // Anti-IDOR: un usuario no administrador solo puede editar su propio perfil
+  if (req.user.rol !== 'admin' && Number(usuario_id) !== req.user.id) {
+    return res.status(403).json({
+      success: false,
+      message: 'No tienes permiso para modificar el perfil de otro usuario.'
+    });
+  }
+
+  // Prevención de escalación de privilegios: un no-admin no puede enviar ni alterar rol ni estado activo
+  if (req.user.rol !== 'admin' && (req.body.rol !== undefined || req.body.activo !== undefined)) {
+    return res.status(403).json({
+      success: false,
+      message: 'No está permitido modificar el rol ni el estado activo de la cuenta.'
+    });
+  }
+
   const conn = await pool.getConnection();
   await conn.beginTransaction();
 
   try {
-    const { usuario_id } = req.params;
     const {
       correo,
       nombre_usuario,

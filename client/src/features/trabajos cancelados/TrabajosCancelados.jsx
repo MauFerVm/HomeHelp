@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import '../trabajos asignados/trabajoasginado.css';
 import { STATIC_URL, API_URL } from '../../services/apiConfig';
+import { authFetch } from '../../services/api';
 import {
     FaArrowLeft,
     FaMapMarkerAlt,
@@ -37,7 +38,7 @@ const TrabajosCancelados = ({ isTab = false }) => {
         const fetchPersonaId = async () => {
             if (user?.id) {
                 try {
-                    const response = await fetch(`${API_URL}/auth/persona/${user.id}`);
+                    const response = await authFetch(`${API_URL}/auth/persona/${user.id}`);
                     const data = await response.json();
 
                     if (data.success && data.data) {
@@ -77,7 +78,7 @@ const TrabajosCancelados = ({ isTab = false }) => {
                 throw new Error('No se encontró el ID del profesional');
             }
 
-            const response = await fetch(`${API_URL}/ordenes/profesional/${personaId}`);
+            const response = await authFetch(`${API_URL}/ordenes/profesional/${personaId}`);
             const data = await response.json();
 
             if (data.success) {

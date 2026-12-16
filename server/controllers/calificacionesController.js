@@ -11,11 +11,25 @@ const crearCalificacion = async (req, res) => {
     try {
         const {
             solicitud_id,
-            calificador_persona_id,
+            calificador_persona_id: bodyCalificadorId,
             calificado_persona_id,
             puntuacion,
             comentario
         } = req.body;
+
+        if (
+            req.user.rol !== 'admin' &&
+            bodyCalificadorId !== undefined &&
+            bodyCalificadorId !== '' &&
+            Number(bodyCalificadorId) !== Number(req.user.personaId)
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para calificar en nombre de otra persona'
+            });
+        }
+
+        const calificador_persona_id = Number(req.user.personaId);
 
         // Validaciones
         if (!solicitud_id || !calificador_persona_id || !calificado_persona_id || !puntuacion) {
@@ -32,10 +46,32 @@ const crearCalificacion = async (req, res) => {
             });
         }
 
-        if (calificador_persona_id === calificado_persona_id) {
+        if (Number(calificador_persona_id) === Number(calificado_persona_id)) {
             return res.status(400).json({
                 success: false,
                 message: 'No puedes calificarte a ti mismo'
+            });
+        }
+
+        // Validar que el calificador y el calificado formen parte de la orden asociada a la solicitud
+        const orden = await ordenTrabajoModel.getOrdenActivaBySolicitud(solicitud_id);
+        if (!orden) {
+            return res.status(404).json({
+                success: false,
+                message: 'No existe una orden de trabajo activa para esta solicitud'
+            });
+        }
+
+        const parValido =
+            (Number(calificador_persona_id) === Number(orden.cliente_persona_id) &&
+             Number(calificado_persona_id) === Number(orden.profesional_id)) ||
+            (Number(calificador_persona_id) === Number(orden.profesional_id) &&
+             Number(calificado_persona_id) === Number(orden.cliente_persona_id));
+
+        if (!parValido) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para emitir una calificación en esta solicitud'
             });
         }
 
@@ -62,8 +98,6 @@ const crearCalificacion = async (req, res) => {
             comentario: comentario || null,
             activo: 1
         });
-
-        const orden = await ordenTrabajoModel.getOrdenActivaBySolicitud(solicitud_id);
 
         if (orden && orden.estado === 'completado') {
             const clienteCalifico = await calificacionesModel.existeCalificacion(
@@ -188,6 +222,13 @@ const verificarCalificacion = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: 'Faltan parámetros requeridos'
+            });
+        }
+
+        if (req.user.rol !== 'admin' && Number(calificador_persona_id) !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para verificar calificaciones de otro usuario'
             });
         }
 

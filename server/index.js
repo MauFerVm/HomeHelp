@@ -17,9 +17,40 @@ const estadisticasRoutes = require('./routes/estadisticasRoutes');
 const favoritoRoutes = require('./routes/favoritoRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const { iniciarChequeoTurnos } = require('./jobs/iniciarTurnos');
+const { getJwtSecret } = require('./middlewares/authMiddleware');
+
+// Validar al inicio que JWT_SECRET esté configurado antes de levantar el servidor
+getJwtSecret();
 
 const app = express();
-app.use(cors());
+
+// Orígenes permitidos en desarrollo (client/vite.config.js usa puerto 3000) + CORS_ORIGIN opcional
+const defaultOrigins = [
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173'
+];
+const envOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+const allowedOrigins = Array.from(new Set([...defaultOrigins, ...envOrigins]));
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Permitir requests sin header Origin (ej. curl, Postman, tareas internas) y orígenes habilitados
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origen no permitido por CORS: ${origin}`));
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true
+  })
+);
 app.use(express.json());
 
 

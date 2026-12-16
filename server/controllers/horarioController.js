@@ -183,6 +183,14 @@ const confirmarHorario = async (req, res) => {
 
         const clientePersonaId = solicitudRows[0].cliente_persona_id;
 
+        // Anti-IDOR: solo el cliente dueño de la solicitud puede confirmar el turno del presupuesto
+        if (req.user.rol !== 'admin' && Number(clientePersonaId) !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para confirmar un turno en solicitudes de otro cliente'
+            });
+        }
+
         // Verificar disponibilidad
         const disponible = await horarioModel.verificarDisponibilidad(
             profesionalId,

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { esSeccionDesdeMail } from '../../utils/seccionesMail';
 import { useAuth } from '../../context/AuthContext';
@@ -6,6 +6,7 @@ import './HomeLayout.css';
 import { FaBars } from 'react-icons/fa';
 import perfil from '../../assets/user.png';
 import { STATIC_URL, API_URL } from '../../services/apiConfig';
+import { authFetch } from '../../services/api';
 
 // Subcomponentes modulares de la interfaz
 import HomeHeader from './components/HomeHeader';
@@ -86,7 +87,7 @@ const HomeLayout = () => {
     const fetchActiveCategories = async () => {
         try {
             setLoadingCategories(true);
-            const response = await fetch(`${API_URL}/categories/active`);
+            const response = await authFetch(`${API_URL}/categories/active`);
             const data = await response.json();
 
             if (data.success) {

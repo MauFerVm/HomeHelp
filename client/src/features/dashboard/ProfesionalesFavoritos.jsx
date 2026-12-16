@@ -4,6 +4,7 @@ import { FaHeart, FaSpinner } from 'react-icons/fa';
 import './ProfesionalesFavoritos.css';
 import perfil from '../../assets/user.png';
 import { STATIC_URL, API_URL } from '../../services/apiConfig';
+import { authFetch } from '../../services/api';
 
 const ProfesionalesFavoritos = () => {
     const { user } = useAuth();
@@ -23,14 +24,14 @@ const ProfesionalesFavoritos = () => {
                 }
 
 
-                const personaResponse = await fetch(`${API_URL}/auth/persona/${user.id}`);
+                const personaResponse = await authFetch(`${API_URL}/auth/persona/${user.id}`);
                 const personaData = await personaResponse.json();
 
                 if (!personaData.success || !personaData.data?.id) {
                     throw new Error('No se pudo identificar al cliente');
                 }
 
-                const response = await fetch(`${API_URL}/favoritos/cliente/${personaData.data.id}`);
+                const response = await authFetch(`${API_URL}/favoritos/cliente/${personaData.data.id}`);
                 const data = await response.json();
 
                 if (!data.success) {

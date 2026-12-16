@@ -8,6 +8,7 @@ import CalificacionSuccessModal from '../../components/CalificacionSuccessModal'
 import SuccessModal from '../../components/SuccessModal';
 import CalendarioHorarios from '../../components/CalendarioHorarios';
 import { STATIC_URL, API_URL } from '../../services/apiConfig';
+import { authFetch } from '../../services/api';
 import {
     FaArrowLeft,
     FaMapMarkerAlt,
@@ -71,7 +72,7 @@ const MisServicios = ({
             if (user?.id) {
                 try {
                     console.log('Obteniendo persona_id para usuario_id:', user.id);
-                    const response = await fetch(`${API_URL}/auth/persona/${user.id}`);
+                    const response = await authFetch(`${API_URL}/auth/persona/${user.id}`);
                     const data = await response.json();
                     
                     console.log('Respuesta de persona:', data);
@@ -122,7 +123,7 @@ const MisServicios = ({
             }
 
             console.log('Obteniendo órdenes de trabajo para cliente_id:', personaId);
-            const response = await fetch(`${API_URL}/ordenes/cliente/${personaId}`);
+            const response = await authFetch(`${API_URL}/ordenes/cliente/${personaId}`);
             const data = await response.json();
 
             console.log('Respuesta de órdenes de trabajo:', data);
@@ -142,7 +143,7 @@ const MisServicios = ({
                         .filter(orden => orden.estado === 'completado' && orden.profesional_id)
                         .map(async (orden) => {
                             try {
-                                const response = await fetch(
+                                const response = await authFetch(
                                     `${API_URL}/calificaciones/verificar?solicitud_id=${orden.solicitud_id}&calificador_persona_id=${personaId}&calificado_persona_id=${orden.profesional_id}`
                                 );
                                 const data = await response.json();
@@ -174,7 +175,7 @@ const MisServicios = ({
         // Verificar si ya existe una calificación solo para órdenes completadas
         if (orden.estado === 'completado' && personaId && orden.profesional_id) {
             try {
-                const response = await fetch(
+                const response = await authFetch(
                     `${API_URL}/calificaciones/verificar?solicitud_id=${orden.solicitud_id}&calificador_persona_id=${personaId}&calificado_persona_id=${orden.profesional_id}`
                 );
                 const data = await response.json();
@@ -200,7 +201,7 @@ const MisServicios = ({
     const fetchFavoritos = async () => {
         if (!personaId) return;
         try {
-            const response = await fetch(`${API_URL}/favoritos/cliente/${personaId}`);
+            const response = await authFetch(`${API_URL}/favoritos/cliente/${personaId}`);
             const data = await response.json();
             if (data.success && Array.isArray(data.data)) {
                 setFavoritosIds(new Set(data.data.map((item) => Number(item.profesional_id))));
@@ -211,7 +212,7 @@ const MisServicios = ({
     };
 
     const agregarFavorito = async (profesionalId) => {
-        const response = await fetch(`${API_URL}/favoritos`, {
+        const response = await authFetch(`${API_URL}/favoritos`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -298,7 +299,7 @@ const MisServicios = ({
 
         try {
             setCerrandoOrden(true);
-            const response = await fetch(`${API_URL}/ordenes/${selectedOrden.id}/estado`, {
+            const response = await authFetch(`${API_URL}/ordenes/${selectedOrden.id}/estado`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -338,7 +339,7 @@ const MisServicios = ({
 
         try {
             setCerrandoOrden(true);
-            const response = await fetch(`${API_URL}/ordenes/${selectedOrden.id}/estado`, {
+            const response = await authFetch(`${API_URL}/ordenes/${selectedOrden.id}/estado`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -454,7 +455,7 @@ const MisServicios = ({
 
         try {
             setCancelandoOrden(true);
-            const response = await fetch(`${API_URL}/ordenes/${orden.id}/cancelar-cliente`, {
+            const response = await authFetch(`${API_URL}/ordenes/${orden.id}/cancelar-cliente`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -494,7 +495,7 @@ const MisServicios = ({
         try {
             setReprogramandoHorario(true);
 
-            const response = await fetch(
+            const response = await authFetch(
                 `${API_URL}/ordenes/${ordenParaReprogramar.id}/reprogramar`,
                 {
                     method: 'PUT',

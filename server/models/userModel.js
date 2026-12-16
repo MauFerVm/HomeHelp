@@ -3,7 +3,7 @@ const db = require('../config/db');
 const { hashPassword, comparePassword } = require('../utils/password');
 
 class Usuario {
-  constructor({ id = null, correo, nombre_usuario, contraseña, fecha_creacion = null, activo = true, rol = 'cliente', foto_perfil = null, nombre_apellido = null }) {
+  constructor({ id = null, correo, nombre_usuario, contraseña, fecha_creacion = null, activo = true, rol = 'cliente', foto_perfil = null, nombre_apellido = null, persona_id = null }) {
     this.id = id;
     this.correo = correo;
     this.nombre_usuario = nombre_usuario;
@@ -13,6 +13,7 @@ class Usuario {
     this.rol = rol;
     this.foto_perfil = foto_perfil;
     this.nombre_apellido = nombre_apellido;
+    this.persona_id = persona_id;
   }
 
   static async crearUsuario({ correo, nombre_usuario, contraseña, rol = 'cliente' }) {
@@ -27,7 +28,7 @@ class Usuario {
 
   static async buscarPorCredenciales(nombre_usuario, contraseña) {
     const [rows] = await db.query(
-      `SELECT u.*, p.foto_perfil, p.nombre_apellido 
+      `SELECT u.*, p.id AS persona_id, p.foto_perfil, p.nombre_apellido 
        FROM usuario u 
        LEFT JOIN persona p ON u.id = p.usuario_id 
        WHERE u.nombre_usuario = ?`,
@@ -50,7 +51,8 @@ class Usuario {
       activo: this.activo,
       rol: this.rol,
       foto_perfil: this.foto_perfil,
-      nombre_apellido: this.nombre_apellido
+      nombre_apellido: this.nombre_apellido,
+      persona_id: this.persona_id
     };
   }
 }

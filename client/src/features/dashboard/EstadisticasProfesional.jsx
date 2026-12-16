@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import DatePicker from 'react-datepicker';
 import { registerLocale, setDefaultLocale } from 'react-datepicker';
@@ -6,6 +6,7 @@ import es from 'date-fns/locale/es';
 import { format } from 'date-fns';
 import 'react-datepicker/dist/react-datepicker.css';
 import { STATIC_URL, API_URL } from '../../services/apiConfig';
+import { authFetch } from '../../services/api';
 import {
     FaBriefcase,
     FaChartBar,
@@ -337,7 +338,7 @@ const EstadisticasProfesional = () => {
                     return;
                 }
 
-                const personaRes = await fetch(`${API_URL}/auth/persona/${user.id}`);
+                const personaRes = await authFetch(`${API_URL}/auth/persona/${user.id}`);
                 const personaJson = await personaRes.json();
                 if (!personaJson?.success || !personaJson.data?.id) {
                     setPersonaError('No se pudo obtener la persona asociada al usuario.');
@@ -371,7 +372,7 @@ const EstadisticasProfesional = () => {
             setErrorIngresos('');
 
             const params = buildQueryParams(periodoIngresos, fechaDesdeIngresos, fechaHastaIngresos);
-            const response = await fetch(
+            const response = await authFetch(
                 `${API_URL}/estadisticas/ingresos/${personaId}?${params.toString()}`
             );
             const json = await response.json();
@@ -409,7 +410,7 @@ const EstadisticasProfesional = () => {
             setErrorPresupuestos('');
 
             const params = buildQueryParams(periodo, fechaDesde, fechaHasta);
-            const response = await fetch(
+            const response = await authFetch(
                 `${API_URL}/estadisticas/comparacion-presupuestos/${personaId}?${params.toString()}`
             );
             const json = await response.json();
@@ -451,7 +452,7 @@ const EstadisticasProfesional = () => {
                 filtrosCalif.fechaDesde,
                 filtrosCalif.fechaHasta
             );
-            const response = await fetch(
+            const response = await authFetch(
                 `${API_URL}/estadisticas/calificaciones/${personaId}?${params.toString()}`
             );
             const json = await response.json();

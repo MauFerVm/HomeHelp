@@ -1,8 +1,9 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FaSearch, FaChevronLeft, FaChevronRight, FaPlus } from 'react-icons/fa';
 import perfil from '../../../assets/user.png';
 import './HomeContent.css';
 import { STATIC_URL, API_URL } from '../../../services/apiConfig';
+import { authFetch } from '../../../services/api';
 
 const HomeContent = ({
     categories = [],
@@ -43,7 +44,7 @@ const HomeContent = ({
                 params.set('tipo_profesional_id', String(tipoProfesionalId));
             }
             const query = params.toString();
-            const response = await fetch(
+            const response = await authFetch(
                 `${API_URL}/calificaciones/destacados${query ? `?${query}` : ''}`
             );
             const data = await response.json();

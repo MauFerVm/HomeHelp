@@ -1,9 +1,10 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { FaBell, FaUserEdit, FaSignOutAlt } from 'react-icons/fa';
 import { useAuth } from '../../../context/AuthContext';
 import perfil from '../../../assets/user.png';
 import './HomeHeader.css';
 import { STATIC_URL, API_URL } from '../../../services/apiConfig';
+import { authFetch } from '../../../services/api';
 
 const HomeHeader = ({
     setActiveTab,
@@ -32,7 +33,7 @@ const HomeHeader = ({
         if (!userData?.id) return;
         try {
             setLoadingNotifications(true);
-            const res = await fetch(`${API_URL}/notificaciones/usuario/${userData.id}`);
+            const res = await authFetch(`${API_URL}/notificaciones/usuario/${userData.id}`);
             const json = await res.json();
             if (json && json.success && Array.isArray(json.data)) {
                 setNotifications(json.data);
@@ -49,7 +50,7 @@ const HomeHeader = ({
 
     const marcarComoLeida = async (notiId) => {
         try {
-            const res = await fetch(`${API_URL}/notificaciones/${notiId}/leido`, {
+            const res = await authFetch(`${API_URL}/notificaciones/${notiId}/leido`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' }
             });
@@ -79,7 +80,7 @@ const HomeHeader = ({
     const marcarTodasComoLeidas = async () => {
         if (!userData?.id) return;
         try {
-            const res = await fetch(`${API_URL}/notificaciones/marcar-todas/${userData.id}`, {
+            const res = await authFetch(`${API_URL}/notificaciones/marcar-todas/${userData.id}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' }
             });

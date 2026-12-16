@@ -1,7 +1,8 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { FaChevronLeft, FaChevronRight, FaClock, FaCheck, FaExclamationTriangle } from 'react-icons/fa';
 import './CalendarioHorarios.css';
 import { STATIC_URL, API_URL } from '../services/apiConfig';
+import { authFetch } from '../services/api';
 
 // ─── Constantes de la escala temporal ────────────────────────────────────────
 const HORA_INICIO_DIA = 8;   // 08:00
@@ -150,8 +151,8 @@ const CalendarioHorarios = ({
             const urlConfig = `${API_URL}/horarios/profesional/${profesionalId}/configuracion`;
 
             const [resDisp, resConf] = await Promise.allSettled([
-                fetch(urlDisponibles).then(r => r.json()),
-                fetch(urlConfig).then(r => r.json())
+                authFetch(urlDisponibles).then(r => r.json()),
+                authFetch(urlConfig).then(r => r.json())
             ]);
 
             if (resDisp.status === 'fulfilled' && resDisp.value.success) {

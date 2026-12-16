@@ -10,6 +10,10 @@ const {
     getReporteIngresos,
     getAnalisisUsuarios
 } = require('../controllers/adminController');
+const { verifyToken, requireRole } = require('../middlewares/authMiddleware');
+
+// Todas las rutas de administración exigen sesión válida y rol 'admin'
+router.use(verifyToken, requireRole('admin'));
 
 router.get('/estadisticas-generales', getEstadisticasGenerales);
 router.get('/reporte-ingresos', getReporteIngresos);

@@ -9,8 +9,24 @@ const crearPresupuesto = async (req, res) => {
     try {
         const { solicitud_id, profesional_persona_id, monto, descripcion, duracion, estado = 'enviado' } = req.body;
 
+        // Anti-IDOR: el profesional autenticado no puede enviar presupuestos en nombre de otro
+        if (
+            req.user.rol !== 'admin' &&
+            profesional_persona_id !== undefined &&
+            profesional_persona_id !== '' &&
+            Number(profesional_persona_id) !== Number(req.user.id) &&
+            Number(profesional_persona_id) !== Number(req.user.personaId)
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para enviar presupuestos en nombre de otro profesional'
+            });
+        }
+
+        const targetUsuarioId = req.user.id;
+
         // Validaciones
-        if (!solicitud_id || !profesional_persona_id || !monto || !descripcion || duracion === undefined || duracion === null || duracion === '') {
+        if (!solicitud_id || !targetUsuarioId || !monto || !descripcion || duracion === undefined || duracion === null || duracion === '') {
             return res.status(400).json({
                 success: false,
                 message: 'Todos los campos son obligatorios'
@@ -43,15 +59,14 @@ const crearPresupuesto = async (req, res) => {
             });
         }
 
-        // Verificar que el profesional existe
-        // Necesitamos buscar por el ID de la persona que corresponde al usuario
+        // Verificar que el profesional autenticado existe en BD
         const profesionalQuery = `
             SELECT p.id 
             FROM profesional p 
             JOIN persona per ON p.id = per.id 
             WHERE per.usuario_id = ?
         `;
-        const [profesionalRows] = await db.execute(profesionalQuery, [profesional_persona_id]);
+        const [profesionalRows] = await db.execute(profesionalQuery, [targetUsuarioId]);
         
         if (profesionalRows.length === 0) {
             return res.status(404).json({
@@ -60,10 +75,7 @@ const crearPresupuesto = async (req, res) => {
             });
         }
 
-        // Obtener el ID real de la persona para usar en el presupuesto
-        const personaQuery = 'SELECT id FROM persona WHERE usuario_id = ?';
-        const [personaRows] = await db.execute(personaQuery, [profesional_persona_id]);
-        const personaId = personaRows[0].id;
+        const personaId = profesionalRows[0].id;
 
         // Verificar que no existe ya un presupuesto del mismo profesional para la misma solicitud
         const presupuestoExistenteQuery = `
@@ -172,6 +184,24 @@ const getPresupuestosBySolicitud = async (req, res) => {
     try {
         const { solicitudId } = req.params;
 
+        // Anti-IDOR: validar que la solicitud pertenezca al cliente autenticado (salvo admin)
+        const [solRows] = await db.execute(
+            'SELECT cliente_persona_id FROM solicitud_servicio WHERE id = ? LIMIT 1',
+            [solicitudId]
+        );
+        if (solRows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Solicitud no encontrada'
+            });
+        }
+        if (req.user.rol !== 'admin' && Number(solRows[0].cliente_persona_id) !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para ver los presupuestos de esta solicitud'
+            });
+        }
+
         const query = `
             SELECT 
                 p.id,
@@ -220,6 +250,13 @@ const getPresupuestosBySolicitud = async (req, res) => {
 const getPresupuestosByProfesional = async (req, res) => {
     try {
         const { profesionalId } = req.params;
+
+        if (req.user.rol !== 'admin' && Number(profesionalId) !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para ver los presupuestos de otro profesional'
+            });
+        }
 
         const query = `
             SELECT 
@@ -281,6 +318,28 @@ const actualizarEstadoPresupuesto = async (req, res) => {
             });
         }
 
+        // Anti-IDOR: validar que el presupuesto pertenezca a una solicitud del cliente autenticado
+        const [ownerRows] = await db.execute(
+            `SELECT ss.cliente_persona_id
+             FROM presupuesto p
+             JOIN solicitud_servicio ss ON p.solicitud_id = ss.id
+             WHERE p.id = ?
+             LIMIT 1`,
+            [presupuestoId]
+        );
+        if (ownerRows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Presupuesto no encontrado'
+            });
+        }
+        if (req.user.rol !== 'admin' && Number(ownerRows[0].cliente_persona_id) !== Number(req.user.personaId)) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para modificar este presupuesto'
+            });
+        }
+
         const query = 'UPDATE presupuesto SET estado = ? WHERE id = ?';
         const [result] = await db.execute(query, [estado, presupuestoId]);
 
@@ -313,9 +372,22 @@ const verificarPresupuestoExistente = async (req, res) => {
     try {
         const { solicitudId, profesionalId } = req.params;
 
+        if (
+            req.user.rol !== 'admin' &&
+            Number(profesionalId) !== Number(req.user.id) &&
+            Number(profesionalId) !== Number(req.user.personaId)
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: 'No tienes permiso para consultar presupuestos de otro profesional'
+            });
+        }
+
+        const targetUsuarioId = req.user.rol === 'admin' ? profesionalId : req.user.id;
+
         // Primero obtener el ID de la persona correspondiente al usuario
         const personaQuery = 'SELECT id FROM persona WHERE usuario_id = ?';
-        const [personaRows] = await db.execute(personaQuery, [profesionalId]);
+        const [personaRows] = await db.execute(personaQuery, [targetUsuarioId]);
         
         if (personaRows.length === 0) {
             return res.status(404).json({

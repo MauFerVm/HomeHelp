@@ -1,7 +1,7 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { FaTimes, FaSpinner } from 'react-icons/fa';
-import api from '../services/api';
+import api, { authFetch } from '../services/api';
 import UsuarioFields from '../features/auth/UsuarioFields';
 import PerfilGuardadoModal from './PerfilGuardadoModal';
 import './ModificarPerfilForm.css';
@@ -258,7 +258,7 @@ const ModificarPerfilForm = ({ isOpen, onClose, userType, usuarioId, onSuccess }
         });
       }
 
-      const res = await fetch(`${API_URL}/auth/perfil/${usuarioId}`, {
+      const res = await authFetch(`${API_URL}/auth/perfil/${usuarioId}`, {
         method: 'PUT',
         body: payload
       });

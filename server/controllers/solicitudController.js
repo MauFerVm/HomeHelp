@@ -102,20 +102,37 @@ const getEstadosSolicitud = async (req, res) => {
  * Transacción que crea la solicitud y el primer registro del historial
  */
 const crearSolicitud = async (req, res) => {
+  const {
+    cliente_persona_id: bodyClientePersonaId,
+    tipo_profesional_id,
+    titulo,
+    descripcion,
+    direccion,
+    localidad_id,
+    prioridad = 'media'
+  } = req.body;
+
+  // Anti-IDOR: tomar la identidad del cliente desde el token (y rechazar intentos de suplantación)
+  if (
+    req.user.rol !== 'admin' &&
+    bodyClientePersonaId !== undefined &&
+    bodyClientePersonaId !== '' &&
+    Number(bodyClientePersonaId) !== Number(req.user.personaId)
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: 'No tienes permiso para crear una solicitud en nombre de otro cliente'
+    });
+  }
+
+  const cliente_persona_id = req.user.rol === 'admin' && bodyClientePersonaId
+    ? Number(bodyClientePersonaId)
+    : Number(req.user.personaId);
+
   const connection = await db.getConnection();
   
   try {
     await connection.beginTransaction();
-
-    const {
-      cliente_persona_id,
-      tipo_profesional_id,
-      titulo,
-      descripcion,
-      direccion,
-      localidad_id,
-      prioridad = 'media'
-    } = req.body;
 
     // Obtener la ruta del archivo si se subió una foto
     const foto = req.file ? `/uploads/solicitudes/${req.file.filename}` : null;
@@ -246,6 +263,12 @@ const crearSolicitud = async (req, res) => {
 const getSolicitudesByCliente = async (req, res) => {
   try {
     const { clienteId } = req.params;
+    if (req.user.rol !== 'admin' && Number(clienteId) !== Number(req.user.personaId)) {
+      return res.status(403).json({
+        success: false,
+        message: 'No tienes permiso para consultar las solicitudes de otro cliente'
+      });
+    }
     const solicitudes = await SolicitudServicio.getByCliente(clienteId);
     
     res.json({
@@ -274,6 +297,14 @@ const getSolicitudById = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: 'Solicitud no encontrada'
+      });
+    }
+
+    // Anti-IDOR: un cliente solo puede ver sus propias solicitudes
+    if (req.user.rol === 'cliente' && Number(solicitud.cliente_persona_id) !== Number(req.user.personaId)) {
+      return res.status(403).json({
+        success: false,
+        message: 'No tienes permiso para acceder a esta solicitud'
       });
     }
 
@@ -325,6 +356,12 @@ const getAllSolicitudes = async (req, res) => {
 const getSolicitudesDisponibles = async (req, res) => {
   try {
     const { usuario_id } = req.params;
+    if (req.user.rol !== 'admin' && Number(usuario_id) !== Number(req.user.id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'No tienes permiso para consultar las solicitudes disponibles de otro profesional'
+      });
+    }
     const { prioridad, dias, presupuestada, fechaDesde, fechaHasta } = req.query;
     
     // Obtener localidad y tipos de profesional del usuario
