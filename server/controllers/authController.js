@@ -4,9 +4,18 @@ const Usuario      = require('../models/userModel');
 const Persona      = require('../models/personaModel');
 const ClienteHogar = require('../models/clienteHogarModel');
 const Profesional  = require('../models/profesionalModel');
+const jwt = require('jsonwebtoken');
 const TipoProfesional = require('../models/tipoProfesionalModel');
 const { hashPassword } = require('../utils/password');
-const { signUserToken } = require('../middlewares/authMiddleware');
+const { getJwtSecret, signUserToken } = require('../middlewares/authMiddleware');
+const mailConfig = require('../config/mail');
+const { enviarCorreo, armarPresentacion } = require('../utils/mailer');
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GENERIC_FORGOT_MESSAGE =
+  'Si el correo está registrado en la plataforma, recibirás un enlace para restablecer tu contraseña';
+const INVALID_RESET_LINK_MESSAGE =
+  'El enlace de recuperación es inválido o ha expirado';
 
 exports.registerCompleto = async (req, res) => {
   const conn = await pool.getConnection();
@@ -167,6 +176,174 @@ exports.login = async (req, res) => {
   } catch (err) {
     console.error('Error en login:', err);
     res.status(500).json({ error: 'Error al autenticar usuario' });
+  }
+};
+
+exports.forgotPassword = async (req, res) => {
+  try {
+    const email = typeof req.body?.email === 'string'
+      ? req.body.email.trim().toLowerCase()
+      : '';
+
+    if (!email || email.length > 254 || !EMAIL_REGEX.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Por favor ingresá un correo electrónico válido.'
+      });
+    }
+
+    const user = await Usuario.buscarActivoPorCorreo(email);
+
+    if (
+      user &&
+      Number(user.activo) === 1 &&
+      typeof user.contraseña === 'string' &&
+      user.contraseña.trim() !== ''
+    ) {
+      const derivedSecret = `${getJwtSecret()}:${user.contraseña}`;
+      const resetToken = jwt.sign(
+        { id: Number(user.id), purpose: 'password-reset' },
+        derivedSecret,
+        { expiresIn: '15m' }
+      );
+
+      const frontendBase = String(
+        process.env.FRONTEND_URL || mailConfig.clientUrl || 'http://localhost:3000'
+      ).replace(/\/$/, '');
+      const resetUrl = `${frontendBase}/reset-password?token=${encodeURIComponent(resetToken)}`;
+
+      const saludo = user.nombre_apellido ? `Hola ${user.nombre_apellido}, ` : 'Hola, ';
+      const { text, html } = armarPresentacion({
+        titulo: 'Restablecer contraseña',
+        introduccion: `${saludo}recibimos una solicitud para restablecer la contraseña de tu cuenta en HomeHelp.`,
+        detalles: [
+          { etiqueta: 'Usuario', valor: user.nombre_usuario },
+          { etiqueta: 'Validez', valor: '15 minutos (enlace de un solo uso)' }
+        ],
+        nota: 'Presioná el botón inferior para crear una nueva contraseña. Este enlace expirará automáticamente en 15 minutos.',
+        botonTexto: 'Restablecer contraseña',
+        url: resetUrl,
+        pie: 'Si no solicitaste este cambio, podés ignorar este correo: tu contraseña actual seguirá funcionando sin modificaciones.'
+      });
+
+      try {
+        await enviarCorreo({
+          to: user.correo,
+          subject: 'HomeHelp - Restablecer contraseña',
+          text,
+          html
+        });
+      } catch (mailError) {
+        console.error(
+          'Error al enviar correo de recuperación de contraseña:',
+          mailError?.message || mailError
+        );
+      }
+    }
+
+    // Respuesta idéntica (OWASP A07 - prevención de enumeración de cuentas)
+    return res.status(200).json({
+      success: true,
+      message: GENERIC_FORGOT_MESSAGE
+    });
+  } catch (error) {
+    console.error('Error en forgotPassword:', error?.message || error);
+    return res.status(500).json({
+      success: false,
+      message: 'Ocurrió un error al procesar la solicitud. Intentá más tarde.'
+    });
+  }
+};
+
+exports.resetPassword = async (req, res) => {
+  try {
+    const rawToken = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+    const newPassword = req.body?.newPassword;
+
+    if (!rawToken) {
+      return res.status(400).json({
+        success: false,
+        message: INVALID_RESET_LINK_MESSAGE
+      });
+    }
+
+    if (typeof newPassword !== 'string' || newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'La nueva contraseña debe tener al menos 6 caracteres.'
+      });
+    }
+
+    // Decodificar sin verificar para validar forma y propósito antes de consultar BD
+    const decoded = jwt.decode(rawToken);
+    const userId = Number(decoded?.id);
+    if (
+      !decoded ||
+      typeof decoded !== 'object' ||
+      !Number.isInteger(userId) ||
+      userId <= 0 ||
+      decoded.purpose !== 'password-reset'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: INVALID_RESET_LINK_MESSAGE
+      });
+    }
+
+    const user = await Usuario.buscarActivoPorIdConHash(userId);
+    if (
+      !user ||
+      Number(user.activo) !== 1 ||
+      typeof user.contraseña !== 'string' ||
+      user.contraseña.trim() === ''
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: INVALID_RESET_LINK_MESSAGE
+      });
+    }
+
+    const derivedSecret = `${getJwtSecret()}:${user.contraseña}`;
+    let verified;
+    try {
+      verified = jwt.verify(rawToken, derivedSecret);
+    } catch (_) {
+      return res.status(400).json({
+        success: false,
+        message: INVALID_RESET_LINK_MESSAGE
+      });
+    }
+
+    if (
+      !verified ||
+      Number(verified.id) !== userId ||
+      verified.purpose !== 'password-reset'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: INVALID_RESET_LINK_MESSAGE
+      });
+    }
+
+    const nuevoHash = await hashPassword(newPassword);
+    const actualizado = await Usuario.actualizarContrasena(userId, nuevoHash);
+    if (!actualizado) {
+      return res.status(400).json({
+        success: false,
+        message: INVALID_RESET_LINK_MESSAGE
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Tu contraseña se restableció correctamente. Ya podés iniciar sesión.'
+    });
+  } catch (error) {
+    console.error('Error en resetPassword:', error?.message || error);
+    return res.status(500).json({
+      success: false,
+      message: 'Ocurrió un error al restablecer la contraseña. Intentá más tarde.'
+    });
   }
 };
 

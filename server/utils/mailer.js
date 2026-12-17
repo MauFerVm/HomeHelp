@@ -47,7 +47,8 @@ const urlDestino = (seccion) => {
 const filasDetalle = (detalles) => (Array.isArray(detalles) ? detalles : [])
   .filter((fila) => fila && fila.etiqueta && String(fila.valor ?? '').trim() !== '');
 
-const armarPresentacion = ({ titulo, introduccion, detalles = [], nota, botonTexto, url }) => {
+const armarPresentacion = ({ titulo, introduccion, detalles = [], nota, botonTexto, url, pie }) => {
+  const textoPie = pie || 'El botón abre HomeHelp en la pantalla correspondiente. La acción se hace dentro de la app.';
   const filas = filasDetalle(detalles);
   const textoDetalles = filas.map((fila) => `${fila.etiqueta}: ${fila.valor}`).join('\n');
   const text = [
@@ -106,7 +107,7 @@ const armarPresentacion = ({ titulo, introduccion, detalles = [], nota, botonTex
           </tr>
           <tr>
             <td style="padding:8px 28px 24px;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;color:#6b7280;">
-              El botón abre HomeHelp en la pantalla correspondiente. La acción se hace dentro de la app.
+              ${escaparHtml(textoPie)}
             </td>
           </tr>
         </table>

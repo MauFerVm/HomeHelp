@@ -76,7 +76,7 @@ const Login = () => {
           </div>
 
           {/* Mensaje de error */}
-          {errorMsg && <div className='showMessage'>{errorMsg}</div>}
+          {errorMsg && <div className='showMessage authFeedback'>{errorMsg}</div>}
 
           <form className='form grid' onSubmit={loginUser}>
             <div className='inputDiv'>
@@ -132,8 +132,7 @@ const Login = () => {
             </button>
 
             <span className='forgotPassword'>
-              ¿Olvidó su contraseña? <a href=''>Haga clic aquí</a>
-
+              ¿Olvidó su contraseña? <Link to='/forgot-password'>Haga clic aquí</Link>
             </span>
           </form>
         </div>

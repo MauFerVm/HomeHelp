@@ -42,6 +42,37 @@ class Usuario {
     return new Usuario(rows[0]);
   }
 
+  static async buscarActivoPorCorreo(correoNormalizado) {
+    const [rows] = await db.query(
+      `SELECT u.id, u.correo, u.nombre_usuario, u.contraseña, u.activo, p.nombre_apellido
+       FROM usuario u
+       LEFT JOIN persona p ON u.id = p.usuario_id
+       WHERE LOWER(TRIM(u.correo)) = ? AND u.activo = 1
+       LIMIT 1`,
+      [correoNormalizado]
+    );
+    return rows[0] || null;
+  }
+
+  static async buscarActivoPorIdConHash(id) {
+    const [rows] = await db.query(
+      `SELECT id, correo, nombre_usuario, contraseña, activo
+       FROM usuario
+       WHERE id = ? AND activo = 1
+       LIMIT 1`,
+      [id]
+    );
+    return rows[0] || null;
+  }
+
+  static async actualizarContrasena(id, nuevoHash) {
+    const [result] = await db.query(
+      'UPDATE usuario SET contraseña = ? WHERE id = ? AND activo = 1',
+      [nuevoHash, id]
+    );
+    return result.affectedRows > 0;
+  }
+
   toJSON() {
     return {
       id: this.id,

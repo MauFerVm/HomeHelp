@@ -38,6 +38,10 @@ router.post(
 // Login
 router.post('/login', authController.login);
 
+// Recuperación y restablecimiento de contraseña (públicos)
+router.post('/forgot-password', authController.forgotPassword);
+router.post('/reset-password', authController.resetPassword);
+
 // Obtener datos completos del cliente
 router.get('/cliente/:usuario_id', verifyToken, requireRole('cliente', 'admin'), authController.getClienteData);
 
